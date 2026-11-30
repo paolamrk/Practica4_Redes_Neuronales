@@ -139,11 +139,19 @@ def augment_batch(x: torch.Tensor, max_shift: int = 2) -> torch.Tensor:
     `max_shift` píxeles en x e y, y (2) un volteo horizontal con probabilidad 0.5.
     """
     n = x.size(0)
-    # TODO: Rellena con el valor de fondo bg=(0-MEAN)/STD usando F.pad, elige offsets
-    #       aleatorios dx, dy en [0, 2*max_shift], recorta ventanas de 28x28 por imagen
-    #       (torch.stack) y voltea con x.flip(-1) las imágenes donde torch.rand(n) <
-    #       0.5. Devuelve un tensor del mismo tamaño que x.
-    raise NotImplementedError("Completa el bloque TODO de arriba")
+    # [Integrante 2 · Paola] TODO augment_batch
+    H, W = x.shape[-2:]
+    bg = (0.0 - MEAN) / STD                                   # valor de un píxel negro ya normalizado
+    s = max_shift
+    xp = F.pad(x, (s, s, s, s), mode="constant", value=bg)    # (N, 1, H+2s, W+2s)
+    # Desplazamiento independiente por imagen: el origen de la ventana va de 0 a 2s
+    dx = torch.randint(0, 2 * s + 1, (n,)).tolist()
+    dy = torch.randint(0, 2 * s + 1, (n,)).tolist()
+    out = torch.stack([xp[i, :, dy[i]:dy[i] + H, dx[i]:dx[i] + W] for i in range(n)])
+    # Volteo horizontal (eje de las columnas = último eje) con probabilidad 0.5
+    flip = torch.rand(n) < 0.5
+    out[flip] = out[flip].flip(-1)
+    return out
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -181,6 +189,7 @@ class SimpleCNN(nn.Module):
 
     def __init__(self, c1=16, c2=32, k=3, use_bn=False, p_drop=0.0, hidden=64):
         super().__init__()
+        # [Integrante 1 · Dafne] TODO SimpleCNN.__init__
         pad = k // 2
 
         feat_layers = [nn.Conv2d(1, c1, kernel_size=k, padding=pad, bias=not use_bn)]
@@ -203,6 +212,7 @@ class SimpleCNN(nn.Module):
         )
 
     def forward(self, x):
+        # [Integrante 1 · Dafne] TODO SimpleCNN.forward
         x = self.features(x)
         x = self.classifier(x)
         return x
@@ -210,9 +220,8 @@ class SimpleCNN(nn.Module):
 
 def count_params(model: nn.Module) -> int:
     """Número de parámetros entrenables del modelo."""
-    # TODO: Suma p.numel() de los parámetros con requires_grad=True. Verifica a mano el
-    #       resultado para SimpleCNN base.
-    raise NotImplementedError("Completa el bloque TODO de arriba")
+    # [Integrante 3 · Jorge] TODO count_params
+    return sum(p.numel() for p in model.parameters() if p.requires_grad)
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -231,11 +240,13 @@ def run_epoch(model, loader, device, optimizer=None, augment=False):
             if training and augment:
                 x = augment_batch(x)
             x, y = x.to(device), y.to(device)
-            # TODO: Calcula `logits = model(x)` y `loss = F.cross_entropy(logits, y)`.
-            #       Si training: optimizer.zero_grad(), loss.backward(),
-            #       optimizer.step(). Deben quedar definidas las variables `logits` y
-            #       `loss`.
-            raise NotImplementedError("Completa el bloque TODO de arriba")
+            # [Integrante 2 · Paola] TODO run_epoch
+            logits = model(x)
+            loss = F.cross_entropy(logits, y)
+            if training:
+                optimizer.zero_grad()
+                loss.backward()
+                optimizer.step()
             loss_sum += loss.item() * y.size(0)
             correct += (logits.argmax(1) == y).sum().item()
             seen += y.size(0)
@@ -273,9 +284,12 @@ def predict(model, loader, device):
 
 def confusion_matrix(y_true: torch.Tensor, y_pred: torch.Tensor, n_classes: int = 10) -> np.ndarray:
     """Matriz de confusión cm[i, j] = # de ejemplos de clase real i predichos como j."""
-    # TODO: Crea una matriz de ceros (n_classes x n_classes, dtype int) y acumula con
-    #       np.add.at(cm, (y_true_np, y_pred_np), 1). Sin ciclos for sobre los ejemplos.
-    raise NotImplementedError("Completa el bloque TODO de arriba")
+    # [Integrante 3 · Jorge] TODO confusion_matrix
+    y_true_np = torch.as_tensor(y_true).cpu().numpy().astype(np.int64)
+    y_pred_np = torch.as_tensor(y_pred).cpu().numpy().astype(np.int64)
+    cm = np.zeros((n_classes, n_classes), dtype=int)
+    np.add.at(cm, (y_true_np, y_pred_np), 1)     # suma 1 en cada (real, predicha), con repeticiones
+    return cm
 
 
 def top_confusions(cm: np.ndarray, k: int = 5):
@@ -463,13 +477,21 @@ def part_ablation(args, data, out, device):
     (out / f"03_ablacion_{args.ablation}.json").write_text(json.dumps(results, indent=2))
 
 
+# [Integrante 3 · Jorge] Configuración final elegida con VALIDACIÓN a partir de las 5
+# familias de la Parte 3 (la escribe la sección 5 del notebook de Jorge y queda
+# registrada en outputs/04_eleccion_final.json). Mientras no se elija: CNN base.
+FINAL_CFG = dict()          # argumentos de SimpleCNN; dict() = CNN base
+FINAL_AUGMENT = False       # True solo si la variante elegida usa aumento de datos
+
+
 def part_interpret(args, data, out, device):
     print("\n=== PARTE 4 · Evaluación final e interpretación ===")
     set_seed(args.seed)
     loaders = make_loaders(data, args.batch_size, args.seed)
-    model = SimpleCNN()
-    print(f"[CNN final] parámetros: {count_params(model):,}")
-    fit(model, loaders, device, args.epochs, lr=args.lr)
+    model = SimpleCNN(**FINAL_CFG)
+    print(f"[CNN final] config={FINAL_CFG} augment={FINAL_AUGMENT} | "
+          f"parámetros: {count_params(model):,}")
+    hist = fit(model, loaders, device, args.epochs, lr=args.lr, augment=FINAL_AUGMENT)
 
     preds, targets = predict(model, loaders["test"], device)       # ← el test se usa UNA vez
     acc = (preds == targets).float().mean().item()
@@ -487,6 +509,13 @@ def part_interpret(args, data, out, device):
     plot_misclassified(x_te, targets, preds, out / "04_errores.png")
     print(f"  → figuras guardadas en {out}/")
     torch.save(model.state_dict(), out / "cnn_final.pt")
+    (out / "04_final.json").write_text(json.dumps({
+        "config": FINAL_CFG, "augment": FINAL_AUGMENT, "epochs": args.epochs, "seed": args.seed,
+        "params": count_params(model), "val_acc_final": hist["val_acc"][-1],
+        "val_acc_max": max(hist["val_acc"]), "test_acc": acc,
+        "s_per_epoch": float(np.mean(hist["epoch_time"])),
+        "top_confusions": [[CLASSES[i], CLASSES[j], n] for n, i, j in top_confusions(cm)],
+        "confusion_matrix": cm.tolist()}, indent=2, ensure_ascii=False))
 
 
 # ─────────────────────────────────────────────────────────────────────────────
