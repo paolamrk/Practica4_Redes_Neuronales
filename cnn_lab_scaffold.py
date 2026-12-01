@@ -480,7 +480,7 @@ def part_ablation(args, data, out, device):
 # [Integrante 3 · Jorge] Configuración final elegida con VALIDACIÓN a partir de las 5
 # familias de la Parte 3 (la escribe la sección 5 del notebook de Jorge y queda
 # registrada en outputs/04_eleccion_final.json). Mientras no se elija: CNN base.
-FINAL_CFG = dict()          # argumentos de SimpleCNN; dict() = CNN base
+FINAL_CFG = {'c1': 32, 'c2': 64}          # argumentos de SimpleCNN; dict() = CNN base
 FINAL_AUGMENT = False       # True solo si la variante elegida usa aumento de datos
 
 

@@ -1,0 +1,37 @@
+{
+  "elegido": "width: c1=32, c2=64",
+  "cfg": {
+    "c1": 32,
+    "c2": 64
+  },
+  "augment": false,
+  "criterio": "validación con semillas 42 y 7; un cambio solo se acepta si gana con cada semilla y por más que el ruido",
+  "candidatos": {
+    "CNN base": {
+      "cfg": {},
+      "augment": false,
+      "val": {
+        "42": 0.9024,
+        "7": 0.9014
+      }
+    },
+    "width: c1=32, c2=64": {
+      "cfg": {
+        "c1": 32,
+        "c2": 64
+      },
+      "augment": false,
+      "val": {
+        "42": 0.909,
+        "7": 0.9094
+      }
+    }
+  },
+  "ganadoras_por_familia": {
+    "width": "c1=32, c2=64",
+    "kernel": "k=3",
+    "bn": "use_bn=False",
+    "dropout": "p_drop=0.0",
+    "augment": "augment=False"
+  }
+}
