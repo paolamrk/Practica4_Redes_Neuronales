@@ -515,7 +515,7 @@ def part_interpret(args, data, out, device):
         "val_acc_max": max(hist["val_acc"]), "test_acc": acc,
         "s_per_epoch": float(np.mean(hist["epoch_time"])),
         "top_confusions": [[CLASSES[i], CLASSES[j], n] for n, i, j in top_confusions(cm)],
-        "confusion_matrix": cm.tolist()}, indent=2, ensure_ascii=False))
+        "confusion_matrix": cm.tolist()}, indent=2, ensure_ascii=False), encoding="utf-8")
 
 
 # ─────────────────────────────────────────────────────────────────────────────

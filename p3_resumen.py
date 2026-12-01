@@ -59,7 +59,7 @@ def cargar(familia, out="outputs"):
         p = Path(out) / sub / f"03_ablacion_{familia}.json"
         if not p.exists():
             raise FileNotFoundError(f"Falta {p}. Ejecuta: {comando(familia, semilla)}")
-        res[semilla] = {r["config"]: r for r in json.loads(p.read_text())}
+        res[semilla] = {r["config"]: r for r in json.loads(p.read_text(encoding="utf-8"))}
     return res
 
 
